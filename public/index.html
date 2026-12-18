@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpticHub — Object Detection</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' dominant-baseline='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='28' fill='%2306121f'%3EOH%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
+  <!-- Browser-side ONNX Runtime Web (bundled locally from Lab Kit) -->
+  <script src="/vendor/ort.wasm.min.js"></script>
+  <!-- Chart.js for Detection Analytics & Model Performance Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <!-- jsPDF + AutoTable for PDF Report Generation -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <!-- ==================== AUTHENTICATION GATE (Feature 2) ==================== -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-lockup">
+        <div class="brand-icon">OH</div>
+        <div>
+          <h1 class="brand-title">OpticHub</h1>
+        </div>
+      </div>
+      <p class="brand-sub">Sign in to continue.</p>
+
+      <div id="auth-db-warning" class="alert alert-warning hidden"></div>
+      <div id="auth-alert" class="alert hidden"></div>
+
+      <div class="tab-row">
+        <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+        <button id="tab-register" class="tab-btn" type="button">Create Account</button>
+      </div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" class="input" type="email" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="password-wrap">
+            <input id="login-password" class="input" type="password" placeholder="Password" required autocomplete="current-password" />
+            <button class="password-toggle" type="button" data-target="login-password" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button id="login-submit" class="btn btn-primary btn-block" type="submit">Sign In</button>
+      </form>
+
+      <form id="register-form" class="hidden">
+        <div class="field">
+          <label for="reg-name">Full Name</label>
+          <input id="reg-name" class="input" type="text" placeholder="Full name" required minlength="2" />
+        </div>
+        <div class="field">
+          <label for="reg-email">Email</label>
+          <input id="reg-email" class="input" type="email" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="reg-password">Password</label>
+          <div class="password-wrap">
+            <input id="reg-password" class="input" type="password" placeholder="Minimum 6 characters" required minlength="6" autocomplete="new-password" />
+            <button class="password-toggle" type="button" data-target="reg-password" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button id="reg-submit" class="btn btn-primary btn-block" type="submit">Create Account</button>
+        <p id="reg-first-admin-note" class="muted hidden" style="margin-top:10px; font-size:0.78rem;">
+          The first account created is assigned the admin role.
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== PROTECTED WORKSPACE ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-lockup" style="margin:0;">
+          <div class="brand-icon" style="width:36px;height:36px;font-size:15px;">OH</div>
+          <div>
+            <div style="font-weight:800;font-size:1.1rem;line-height:1.1;">OpticHub</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">Object Detection</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Workspace</div>
+      <button class="nav-item active" data-view="dashboard" type="button">Dashboard</button>
+      <button class="nav-item" data-view="studio" type="button">Detection Studio</button>
+      <button class="nav-item" data-view="history" type="button">History &amp; Reports</button>
+      <button class="nav-item" data-view="analytics" type="button">Detection Analytics</button>
+
+      <div class="nav-section-label">Models</div>
+      <button class="nav-item" data-view="performance" type="button">Model Performance</button>
+      <button class="nav-item" data-view="models" type="button">Model Information</button>
+
+      <div id="nav-admin-section" class="nav-section-label">Administration</div>
+      <button id="nav-admin-btn" class="nav-item" data-view="admin" type="button">Users &amp; Feedback</button>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div id="sidebar-user-name" class="user-pill-name">—</div>
+          <div id="sidebar-user-email" class="user-pill-email">—</div>
+          <span id="sidebar-user-role" class="badge badge-cyan">USER</span>
+        </div>
+        <button id="btn-logout" class="btn btn-secondary btn-block btn-sm" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle Menu">Menu</button>
+          <h2 id="topbar-title" class="page-title">Dashboard</h2>
+        </div>
+        <div class="flex-row">
+          <span id="topbar-status" class="badge badge-emerald">3 Models Ready</span>
+          <button id="quick-detect-btn" class="btn btn-primary btn-sm" type="button">New Detection</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ==================== VIEW 1: DASHBOARD (Feature 1) ==================== -->
+        <section id="view-dashboard" class="view-section">
+          <div id="dash-kpi-grid" class="grid grid-4" style="margin-bottom:18px;">
+            <div class="card">
+              <div id="dash-runs-label" class="kpi-label">Saved Runs</div>
+              <div id="dash-total-runs" class="kpi-value">0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Objects Detected</div>
+              <div id="dash-total-objects" class="kpi-value">0</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label">Avg Inference</div>
+              <div id="dash-avg-ms" class="kpi-value">0 ms</div>
+            </div>
+            <div id="dash-feedback-card" class="card card-clickable" onclick="OpticApp.navigate('admin')" title="Open feedback">
+              <div class="kpi-label">Feedback</div>
+              <div id="dash-feedback-count" class="kpi-value">0</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <h3 class="card-title">Models</h3>
+              <span class="badge badge-cyan">YOLO11n · ONNX</span>
+            </div>
+            <div id="dash-models-grid" class="grid grid-3"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Detections</h3>
+              <button class="btn btn-secondary btn-sm" onclick="OpticApp.navigate('history')" type="button">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Model</th>
+                    <th>Image</th>
+                    <th>Objects</th>
+                    <th>Time</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-recent-body">
+                  <tr><td colspan="6" class="muted">No detections yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: DETECTION STUDIO (Features 4-10, 15, 16, 18, 19, 22) ==================== -->
+        <section id="view-studio" class="view-section hidden">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="studio-controls">
+              <div class="field" style="margin:0;">
+                <label for="model-select">Active Model</label>
+                <select id="model-select" class="select"></select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="conf-slider">
+                  Confidence Threshold:
+                  <strong id="conf-value" style="color:var(--accent);">50%</strong>
+                </label>
+                <div class="range-wrap">
+                  <input id="conf-slider" type="range" min="5" max="95" step="1" value="50" />
+                </div>
+              </div>
+              <div class="flex-row">
+                <span id="active-classes-badge" class="badge badge-purple">Classes: —</span>
+              </div>
+            </div>
+
+            <div class="mode-tabs">
+              <button class="mode-tab active" data-mode="single" type="button">Single Image</button>
+              <button class="mode-tab" data-mode="batch" type="button">Batch Images</button>
+              <button class="mode-tab" data-mode="camera" type="button">Live Camera</button>
+            </div>
+
+            <div id="studio-error" class="alert alert-error hidden"></div>
+            <div id="studio-status" class="alert alert-info hidden"></div>
+
+            <!-- MODE A: SINGLE IMAGE UPLOAD (Features 5, 8, 9, 10, 15, 16, 18, 19, 22) -->
+            <div id="mode-single">
+              <div id="single-dropzone" class="dropzone" tabindex="0">
+                <div style="font-size:1.05rem;font-weight:600;margin-bottom:4px;">Drop an image or click to upload</div>
+                <div class="muted">JPG, PNG, or WebP (max 15 MB)</div>
+                <input id="single-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+              </div>
+
+              <div class="flex-row" style="margin-top:12px; justify-content:space-between;">
+                <div class="flex-row">
+                  <span class="muted" style="font-weight:600;">Samples:</span>
+                  <button class="btn btn-secondary btn-sm sample-btn" data-sample="screwdriver" type="button">Screwdriver</button>
+                  <button class="btn btn-secondary btn-sm sample-btn" data-sample="shirt" type="button">Shirt</button>
+                  <button class="btn btn-secondary btn-sm sample-btn" data-sample="shorts" type="button">Shorts</button>
+                  <button class="btn btn-secondary btn-sm sample-btn" data-sample="blank" type="button">Blank</button>
+                </div>
+                <div class="flex-row">
+                  <button id="btn-run-single" class="btn btn-primary" type="button" disabled>Run Detection</button>
+                  <button id="btn-download-single" class="btn btn-secondary" type="button" disabled>Download PNG</button>
+                  <button id="btn-feedback-single" class="btn btn-secondary" type="button" disabled>Report Issue</button>
+                </div>
+              </div>
+
+              <div id="single-no-object" class="alert alert-warning hidden" style="margin-top:14px;">
+                <strong>No objects detected (0)</strong> above <span id="no-obj-thresh">50%</span> confidence.
+              </div>
+
+              <div class="grid grid-2" style="margin-top:16px;">
+                <div class="card" style="background:var(--bg-elev);">
+                  <div class="card-header">
+                    <h4 class="card-title">Original</h4>
+                    <span id="single-orig-meta" class="muted">—</span>
+                  </div>
+                  <div class="canvas-frame">
+                    <img id="single-orig-img" class="hidden" alt="Original uploaded image" />
+                    <span id="single-orig-placeholder" class="muted">No image selected</span>
+                  </div>
+                </div>
+
+                <div class="card" style="background:var(--bg-elev);">
+                  <div class="card-header">
+                    <h4 class="card-title">Output</h4>
+                    <span id="single-timing-badge" class="badge badge-cyan">— ms</span>
+                  </div>
+                  <div class="canvas-frame">
+                    <canvas id="single-output-canvas" class="hidden"></canvas>
+                    <span id="single-out-placeholder" class="muted">Run detection to preview</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="margin-top:16px; background:var(--bg-elev);">
+                <div class="card-header">
+                  <div>
+                    <h4 class="card-title">Detections</h4>
+                    <div id="single-timing-note" class="muted">
+                      Local <code>session.run()</code> time in ms (excludes network).
+                    </div>
+                  </div>
+                  <div class="flex-row">
+                    <span id="single-saved-badge" class="badge badge-slate">Unsaved</span>
+                    <button id="btn-resave-single" class="btn btn-emerald btn-sm hidden" type="button">Save</button>
+                  </div>
+                </div>
+                <div id="single-counts" class="count-chips" style="margin-bottom:12px;">
+                  <span class="badge badge-slate">Total: 0</span>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Class</th>
+                        <th>Confidence</th>
+                        <th>Model</th>
+                        <th>Box (x1, y1, x2, y2)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="single-boxes-body">
+                      <tr><td colspan="5" class="muted">No detections yet.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODE B: MULTIPLE IMAGE BATCH DETECTION (Feature 7) -->
+            <div id="mode-batch" class="hidden">
+              <div id="batch-dropzone" class="dropzone" tabindex="0">
+                <div style="font-size:1.05rem;font-weight:600;margin-bottom:4px;">Select multiple images</div>
+                <div class="muted">JPG, PNG, or WebP (max 15 MB each)</div>
+                <input id="batch-file-input" type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+              </div>
+
+              <div class="flex-row" style="margin-top:12px; justify-content:space-between;">
+                <span id="batch-summary" class="muted">No files selected.</span>
+                <div class="flex-row">
+                  <button id="btn-run-batch" class="btn btn-primary" type="button" disabled>Run Batch</button>
+                  <button id="btn-clear-batch" class="btn btn-secondary" type="button">Clear</button>
+                </div>
+              </div>
+
+              <div id="batch-results-grid" class="batch-grid"></div>
+            </div>
+
+            <!-- MODE C: REAL-TIME CAMERA DETECTION (Feature 6) -->
+            <div id="mode-camera" class="hidden">
+              <div class="flex-row" style="justify-content:space-between; margin-bottom:12px;">
+                <div class="flex-row">
+                  <button id="btn-cam-start" class="btn btn-primary" type="button">Start Camera</button>
+                  <button id="btn-cam-stop" class="btn btn-danger" type="button" disabled>Stop</button>
+                  <button id="btn-cam-snapshot" class="btn btn-emerald" type="button" disabled>Save Snapshot</button>
+                </div>
+                <div class="flex-row">
+                  <span id="cam-fps-badge" class="badge badge-cyan">— FPS</span>
+                  <span id="cam-ms-badge" class="badge badge-emerald">— ms</span>
+                </div>
+              </div>
+
+              <div id="cam-error" class="alert alert-error hidden"></div>
+              <div id="cam-no-object" class="alert alert-warning hidden">
+                <strong>No objects detected (0)</strong> in current frame.
+              </div>
+
+              <div class="canvas-frame" style="min-height:340px;">
+                <div id="cam-stage" class="camera-stage hidden">
+                  <video id="cam-video" autoplay playsinline muted></video>
+                  <canvas id="cam-overlay"></canvas>
+                </div>
+                <span id="cam-placeholder" class="muted">Click Start Camera to begin.</span>
+              </div>
+
+              <div class="card" style="margin-top:14px; background:var(--bg-elev);">
+                <div class="card-header" style="margin-bottom:8px;">
+                  <h4 class="card-title">Live Counts</h4>
+                </div>
+                <div id="cam-counts" class="count-chips">
+                  <span class="badge badge-slate">Total: 0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: HISTORY & REPORTS (Features 11, 12, 17, 18) ==================== -->
+        <section id="view-history" class="view-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Detection History</h3>
+              <div class="flex-row">
+                <button id="btn-export-csv" class="btn btn-secondary btn-sm" type="button" disabled>Export CSV</button>
+                <button id="btn-export-pdf" class="btn btn-primary btn-sm" type="button" disabled>Export PDF</button>
+                <button id="btn-hist-delete-all" class="btn btn-danger btn-sm" type="button" disabled>Delete All</button>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="field" style="margin:0;">
+                <label for="hist-search">Search</label>
+                <input id="hist-search" class="input" type="search" placeholder="Filename, model, class, or ID" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="hist-model">Model</label>
+                <select id="hist-model" class="select">
+                  <option value="all_filter">All</option>
+                  <option value="screwdriver">M1: Screwdriver</option>
+                  <option value="shirt">M2: Shirt</option>
+                  <option value="shorts">M3: Shorts</option>
+                  <option value="all">All Models</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="hist-class">Class</label>
+                <select id="hist-class" class="select">
+                  <option value="all">All</option>
+                  <option value="screwdriver">screwdriver</option>
+                  <option value="shirt">shirt</option>
+                  <option value="Shorts">Shorts</option>
+                  <option value="__none__">None (0)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="hist-date-from">From</label>
+                <input id="hist-date-from" class="input" type="date" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="hist-date-to">To</label>
+                <input id="hist-date-to" class="input" type="date" />
+              </div>
+              <div class="flex-row">
+                <button id="btn-hist-apply" class="btn btn-primary btn-sm" type="button">Filter</button>
+                <button id="btn-hist-reset" class="btn btn-secondary btn-sm" type="button">Reset Filters</button>
+              </div>
+            </div>
+
+            <div id="hist-count-label" class="muted" style="margin-bottom:10px;">Showing 0 records</div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Preview</th>
+                    <th>Date</th>
+                    <th>Model</th>
+                    <th>Image</th>
+                    <th>Detections</th>
+                    <th>Threshold</th>
+                    <th>Time</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="8" class="muted">Loading detection history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: DETECTION ANALYTICS (Feature 13) ==================== -->
+        <section id="view-analytics" class="view-section hidden">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3 class="card-title">Analytics</h3>
+              <div class="flex-row">
+                <select id="ana-model" class="select" style="width:auto;">
+                  <option value="all_filter">All Models</option>
+                  <option value="screwdriver">M1: Screwdriver</option>
+                  <option value="shirt">M2: Shirt</option>
+                  <option value="shorts">M3: Shorts</option>
+                  <option value="all">All 3 Combined</option>
+                </select>
+                <select id="ana-class" class="select" style="width:auto;">
+                  <option value="all">All Classes</option>
+                  <option value="screwdriver">screwdriver</option>
+                  <option value="shirt">shirt</option>
+                  <option value="Shorts">Shorts</option>
+                  <option value="__none__">No Objects (0)</option>
+                </select>
+                <input id="ana-from" class="input" type="date" style="width:auto;" />
+                <input id="ana-to" class="input" type="date" style="width:auto;" />
+                <button id="btn-ana-refresh" class="btn btn-primary btn-sm" type="button">Apply</button>
+                <button id="btn-ana-reset" class="btn btn-secondary btn-sm" type="button">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-4">
+              <div class="card" style="background:var(--bg-elev);">
+                <div class="kpi-label">Runs</div>
+                <div id="ana-runs" class="kpi-value">0</div>
+              </div>
+              <div class="card" style="background:var(--bg-elev);">
+                <div class="kpi-label">Objects</div>
+                <div id="ana-objects" class="kpi-value">0</div>
+              </div>
+              <div class="card" style="background:var(--bg-elev);">
+                <div class="kpi-label">Empty Runs</div>
+                <div id="ana-zero" class="kpi-value">0</div>
+              </div>
+              <div class="card" style="background:var(--bg-elev);">
+                <div class="kpi-label">Avg Inference</div>
+                <div id="ana-ms" class="kpi-value">0 ms</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="margin-bottom:16px;">
+            <div class="card">
+              <div class="card-header"><h4 class="card-title">Runs by Model</h4></div>
+              <div class="chart-box"><canvas id="chart-by-model"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h4 class="card-title">Objects by Class</h4></div>
+              <div class="chart-box">
+                <canvas id="chart-by-class"></canvas>
+                <div id="chart-class-empty" class="chart-empty hidden">No detections yet</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header"><h4 class="card-title">Daily Activity</h4></div>
+              <div class="chart-box">
+                <canvas id="chart-timeline"></canvas>
+                <div id="chart-timeline-empty" class="chart-empty hidden">No activity yet</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h4 class="card-title">Summary</h4></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th>Key</th>
+                      <th>Count</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ana-reconcile-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 5: MODEL PERFORMANCE DASHBOARD (Feature 14) ==================== -->
+        <section id="view-performance" class="view-section hidden">
+          <div class="muted" style="margin-bottom:14px;">
+            Held-out test split (640×640, IoU 0.50 / 0.50–0.95).
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <h3 class="card-title">Test Metrics</h3>
+            </div>
+            <div class="table-wrap" style="margin-bottom:16px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Class</th>
+                    <th>Test Images</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1-Score</th>
+                    <th>mAP@0.50</th>
+                    <th>mAP@0.50–0.95</th>
+                  </tr>
+                </thead>
+                <tbody id="perf-table-body"></tbody>
+              </table>
+            </div>
+            <div class="chart-box" style="height:290px;"><canvas id="chart-perf-compare"></canvas></div>
+          </div>
+
+          <div id="perf-plots-grid" class="grid grid-3"></div>
+        </section>
+
+        <!-- ==================== VIEW 6: MODEL INFORMATION PAGE (Feature 23) ==================== -->
+        <section id="view-models" class="view-section hidden">
+          <div class="muted" style="margin-bottom:14px;">
+            YOLO11n ONNX models — 640×640 upload, 416×416 live camera (ONNX Runtime Web).
+          </div>
+          <div id="model-info-grid" class="grid grid-3"></div>
+        </section>
+
+        <!-- ==================== VIEW 7: USER MANAGEMENT & FEEDBACK (Features 3 & 18) ==================== -->
+        <section id="view-admin" class="view-section hidden">
+          <div id="admin-access-banner" class="alert hidden"></div>
+
+          <div id="admin-users-card" class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <h3 class="card-title">Users</h3>
+              <button id="btn-test-admin-api" class="btn btn-secondary btn-sm" type="button">Check Access</button>
+            </div>
+            <div id="admin-users-wrap" class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Runs</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 id="feedback-card-title" class="card-title">Feedback</h3>
+              <div class="flex-row">
+                <button id="btn-user-check-admin" class="btn btn-secondary btn-sm hidden" type="button">Verify Admin Access</button>
+                <button id="btn-refresh-feedback" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Detection Reference</th>
+                    <th>Issue Type</th>
+                    <th>Expected Label</th>
+                    <th>Notes</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="feedback-tbody">
+                  <tr><td colspan="6" class="muted">No feedback yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Detection Detail Modal -->
+  <div id="modal-detail" class="modal-backdrop hidden" onclick="OpticApp.closeModal('modal-detail')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="card-header">
+        <h3 class="card-title">Detection Record</h3>
+        <button class="btn btn-secondary btn-sm" onclick="OpticApp.closeModal('modal-detail')" type="button">Close</button>
+      </div>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div id="modal-feedback" class="modal-backdrop hidden" onclick="OpticApp.closeModal('modal-feedback')">
+    <div class="modal" style="max-width:520px;" onclick="event.stopPropagation()">
+      <div class="card-header">
+        <h3 class="card-title">Report Issue</h3>
+        <button class="btn btn-secondary btn-sm" onclick="OpticApp.closeModal('modal-feedback')" type="button">Close</button>
+      </div>
+      <form id="feedback-form">
+        <input id="fb-detection-id" type="hidden" />
+        <div class="alert alert-info" style="font-size:0.82rem;">
+          Record ID: <code id="fb-detection-label">—</code>
+        </div>
+        <div class="field">
+          <label for="fb-issue-type">Issue</label>
+          <select id="fb-issue-type" class="select" required>
+            <option value="incorrect_label">Incorrect Label</option>
+            <option value="false_positive">False Positive</option>
+            <option value="missed_object">Missed Object</option>
+            <option value="inaccurate_box">Inaccurate Box</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fb-expected">Expected (optional)</label>
+          <input id="fb-expected" class="input" type="text" placeholder="e.g., screwdriver (2)" />
+        </div>
+        <div class="field">
+          <label for="fb-notes">Notes</label>
+          <textarea id="fb-notes" class="textarea" required minlength="3" placeholder="Brief description..."></textarea>
+        </div>
+        <div id="fb-error" class="alert alert-error hidden"></div>
+        <div class="flex-row" style="justify-content:flex-end;">
+          <button class="btn btn-secondary" onclick="OpticApp.closeModal('modal-feedback')" type="button">Cancel</button>
+          <button id="fb-submit" class="btn btn-primary" type="submit">Submit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMAGE LIGHTBOX ==================== -->
+  <div id="modal-lightbox" class="modal-backdrop hidden" onclick="OpticApp.closeModal('modal-lightbox')">
+    <div class="modal" style="max-width:920px;" onclick="event.stopPropagation()">
+      <div class="card-header">
+        <h3 id="lightbox-title" class="card-title">Evaluation Plot</h3>
+        <button class="btn btn-secondary btn-sm" onclick="OpticApp.closeModal('modal-lightbox')" type="button">Close</button>
+      </div>
+      <img id="lightbox-img" src="" alt="Evaluation figure" style="width:100%;border-radius:8px;background:#fff;" />
+    </div>
+  </div>
+
+  <!-- Confirm Action Modal -->
+  <div id="modal-confirm" class="modal-backdrop hidden" onclick="OpticApp.closeModal('modal-confirm')">
+    <div class="modal" style="max-width:460px;" onclick="event.stopPropagation()">
+      <div class="card-header">
+        <h3 id="confirm-title" class="card-title">Confirm Action</h3>
+        <button class="btn btn-secondary btn-sm" onclick="OpticApp.closeModal('modal-confirm')" type="button">Close</button>
+      </div>
+      <p id="confirm-message" class="muted" style="margin:0 0 14px; color:var(--text);"></p>
+      <div id="confirm-scope-wrap" class="field hidden">
+        <label for="confirm-scope">Scope</label>
+        <select id="confirm-scope" class="select">
+          <option value="mine">My records only</option>
+          <option value="all">All users' records (Admin)</option>
+        </select>
+      </div>
+      <div id="confirm-type-wrap" class="field hidden">
+        <label for="confirm-type-input">Type <strong style="color:#fda4af;">DELETE</strong> to confirm</label>
+        <input id="confirm-type-input" class="input" type="text" placeholder="DELETE" autocomplete="off" />
+      </div>
+      <div class="flex-row" style="justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-secondary" onclick="OpticApp.closeModal('modal-confirm')" type="button">Cancel</button>
+        <button id="confirm-ok-btn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script src="/detector.js?v=5"></script>
+  <script src="/app.js?v=7"></script>
+</body>
+</html>

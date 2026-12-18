@@ -1,0 +1,360 @@
+[
+  {
+    "id": "screwdriver",
+    "code": "M1",
+    "version": "v2",
+    "title": "Screwdriver Detector",
+    "file": "/models/screwdriver.onnx?v=3",
+    "size": 640,
+    "labels": [
+      "screwdriver"
+    ],
+    "architecture": "YOLO11n (Ultralytics)",
+    "description": "Hand screwdrivers on desks and in workshop scenes.",
+    "limitations": "Very small or heavily occluded screwdrivers at extreme distances or heavy motion blur may still reduce confidence.",
+    "onnx_size_mb": 10.08,
+    "dataset": {
+      "source": "https://universe.roboflow.com/jurgens-workspace-9hghh/screwdriver-detection-yysmk/dataset/2",
+      "project": "screwdriver-detection-yysmk v2",
+      "version": "v2 (merged & filtered)",
+      "license": "CC BY 4.0",
+      "sources": [
+        {
+          "name": "screwdriver-detection-yysmk v2",
+          "url": "https://universe.roboflow.com/jurgens-workspace-9hghh/screwdriver-detection-yysmk/dataset/2",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "screwdriver-5jusz v1 (tight-box subset)",
+          "url": "https://universe.roboflow.com/project/screwdriver-5jusz/dataset/1",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "null-backgrounds-w3ytc v4 (negatives)",
+          "url": "https://universe.roboflow.com/roselles-workspace/null-backgrounds-w3ytc/dataset/4",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "Lab Kit Open Images subset (negatives)",
+          "url": "https://storage.googleapis.com/openimages/web/download_v7.html",
+          "license": "CC BY 2.0 / 4.0"
+        }
+      ],
+      "usable_images": 3418,
+      "positive_images": 2915,
+      "negative_images": 503,
+      "train_images": 2598,
+      "val_images": 423,
+      "test_images": 397,
+      "total_boxes": 5728
+    },
+    "metrics": {
+      "split": "test",
+      "imgsz": 640,
+      "precision": 0.928,
+      "recall": 0.8535,
+      "f1": 0.8892,
+      "map50": 0.9215,
+      "map50_95": 0.674,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "screwdriver",
+          "precision": 0.928,
+          "recall": 0.8535,
+          "f1": 0.8892,
+          "ap50": 0.9215,
+          "ap50_95": 0.674
+        }
+      ],
+      "baseline_v1_320": {
+        "precision": 0.8936,
+        "recall": 0.871,
+        "f1": 0.8822,
+        "map50": 0.87,
+        "map50_95": 0.6059
+      },
+      "confusion_matrix": "/plots/screwdriver_test_confusion_matrix.png?v=3",
+      "confusion_matrix_normalized": "/plots/screwdriver_test_confusion_matrix_normalized.png?v=3",
+      "pr_curve": "/plots/screwdriver_test_BoxPR_curve.png?v=3",
+      "f1_curve": "/plots/screwdriver_test_BoxF1_curve.png?v=3",
+      "training_curves": "/plots/screwdriver_train_results.png?v=3"
+    },
+    "training": {
+      "epochs": 30,
+      "batch": 16,
+      "imgsz": 640,
+      "patience": 12,
+      "seed": 17,
+      "augmentation": {
+        "degrees": 25.0,
+        "flipud": 0.3,
+        "fliplr": 0.5,
+        "scale": 0.6,
+        "translate": 0.15,
+        "hsv_v": 0.45
+      },
+      "duration_seconds": 1016.0,
+      "checkpoint": "screwdriver_best.pt"
+    },
+    "cam_file": "/models/screwdriver_cam.onnx?v=3",
+    "cam_size": 416,
+    "cam_onnx_size_mb": 9.98
+  },
+  {
+    "id": "shirt",
+    "code": "M2",
+    "version": "v3",
+    "title": "Shirt Detector",
+    "file": "/models/shirt.onnx?v=3",
+    "size": 640,
+    "labels": [
+      "shirt"
+    ],
+    "architecture": "YOLO11n (Ultralytics)",
+    "description": "Collared shirts and everyday T-shirts.",
+    "limitations": "Heavily folded garments, thick overlapping outerwear, or extreme partial crops may lower recall.",
+    "onnx_size_mb": 10.08,
+    "dataset": {
+      "source": "https://universe.roboflow.com/qiuyi-hu/shirt-mrhjn/dataset/1",
+      "project": "shirt-mrhjn v1",
+      "version": "v3 (merged + hard negatives)",
+      "license": "CC BY 4.0",
+      "sources": [
+        {
+          "name": "shirt-mrhjn v1",
+          "url": "https://universe.roboflow.com/qiuyi-hu/shirt-mrhjn/dataset/1",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "tshirt-9i5fe v1 (remapped to shirt)",
+          "url": "https://universe.roboflow.com/ahs/tshirt-9i5fe/dataset/1",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "null-backgrounds-w3ytc v4 (person-free negatives)",
+          "url": "https://universe.roboflow.com/roselles-workspace/null-backgrounds-w3ytc/dataset/4",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "Lab Kit Open Images (person-free negatives)",
+          "url": "https://storage.googleapis.com/openimages/web/download_v7.html",
+          "license": "CC BY 2.0 / 4.0"
+        },
+        {
+          "name": "screwdriver-detection-yysmk (person-free cross-negatives)",
+          "url": "https://universe.roboflow.com/jurgens-workspace-9hghh/screwdriver-detection-yysmk/dataset/2",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "Cropped Shorts boxes (370 hard negatives)",
+          "url": "https://universe.roboflow.com/informal/shorts-k08dv/dataset/1",
+          "license": "CC BY 4.0"
+        }
+      ],
+      "usable_images": 2372,
+      "positive_images": 1697,
+      "negative_images": 675,
+      "train_images": 1801,
+      "val_images": 345,
+      "test_images": 226,
+      "total_boxes": 2463,
+      "cropped_hard_negatives_added": {
+        "train": 300,
+        "val": 40,
+        "test": 30
+      }
+    },
+    "metrics": {
+      "split": "test",
+      "imgsz": 640,
+      "precision": 0.9605,
+      "recall": 0.9269,
+      "f1": 0.9434,
+      "map50": 0.9702,
+      "map50_95": 0.8012,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "shirt",
+          "precision": 0.9605,
+          "recall": 0.9269,
+          "f1": 0.9434,
+          "ap50": 0.9702,
+          "ap50_95": 0.8012
+        }
+      ],
+      "baseline_v1_320": {
+        "precision": 0.9984,
+        "recall": 0.9333,
+        "f1": 0.9648,
+        "map50": 0.9397,
+        "map50_95": 0.8317
+      },
+      "confusion_matrix": "/plots/shirt_test_confusion_matrix.png?v=3",
+      "confusion_matrix_normalized": "/plots/shirt_test_confusion_matrix_normalized.png?v=3",
+      "pr_curve": "/plots/shirt_test_BoxPR_curve.png?v=3",
+      "f1_curve": "/plots/shirt_test_BoxF1_curve.png?v=3",
+      "training_curves": "/plots/shirt_train_results.png?v=3",
+      "baseline_v2_640": {
+        "precision": 0.9653,
+        "recall": 0.9269,
+        "f1": 0.9457,
+        "map50": 0.9762,
+        "map50_95": 0.8004
+      },
+      "cross_garment_fp_at_50": "1/30"
+    },
+    "training": {
+      "epochs": 30,
+      "batch": 16,
+      "imgsz": 640,
+      "patience": 12,
+      "seed": 17,
+      "augmentation": {
+        "degrees": 10.0,
+        "flipud": 0.0,
+        "fliplr": 0.5,
+        "scale": 0.5,
+        "translate": 0.1,
+        "hsv_v": 0.45
+      },
+      "duration_seconds": 585.7,
+      "checkpoint": "shirt_best.pt",
+      "finetune_epochs": 18,
+      "finetune_lr0": 0.002,
+      "finetune_duration_seconds": 405.9
+    },
+    "cam_file": "/models/shirt_cam.onnx?v=3",
+    "cam_size": 416,
+    "cam_onnx_size_mb": 9.98
+  },
+  {
+    "id": "shorts",
+    "code": "M3",
+    "version": "v3",
+    "title": "Shorts Detector",
+    "file": "/models/shorts.onnx?v=3",
+    "size": 640,
+    "labels": [
+      "Shorts"
+    ],
+    "architecture": "YOLO11n (Ultralytics)",
+    "description": "Athletic, casual, sweat, and denim shorts.",
+    "limitations": "Long knee-length shorts may occasionally be confused with cropped trousers or skirts in partial crops.",
+    "onnx_size_mb": 10.08,
+    "dataset": {
+      "source": "https://universe.roboflow.com/informal/shorts-k08dv/dataset/1",
+      "project": "shorts-k08dv v1",
+      "version": "v3 (merged + hard negatives)",
+      "license": "CC BY 4.0",
+      "sources": [
+        {
+          "name": "shorts-k08dv v1",
+          "url": "https://universe.roboflow.com/informal/shorts-k08dv/dataset/1",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "shorts-rjtzg v1",
+          "url": "https://universe.roboflow.com/s-workspace-fmfbw/shorts-rjtzg/dataset/1",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "null-backgrounds-w3ytc v4 (person-free negatives)",
+          "url": "https://universe.roboflow.com/roselles-workspace/null-backgrounds-w3ytc/dataset/4",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "Lab Kit Open Images (person-free negatives)",
+          "url": "https://storage.googleapis.com/openimages/web/download_v7.html",
+          "license": "CC BY 2.0 / 4.0"
+        },
+        {
+          "name": "screwdriver-detection-yysmk (person-free cross-negatives)",
+          "url": "https://universe.roboflow.com/jurgens-workspace-9hghh/screwdriver-detection-yysmk/dataset/2",
+          "license": "CC BY 4.0"
+        },
+        {
+          "name": "Cropped Shirt boxes (370 hard negatives)",
+          "url": "https://universe.roboflow.com/qiuyi-hu/shirt-mrhjn/dataset/1",
+          "license": "CC BY 4.0"
+        }
+      ],
+      "usable_images": 2949,
+      "positive_images": 2168,
+      "negative_images": 781,
+      "train_images": 2458,
+      "val_images": 301,
+      "test_images": 190,
+      "total_boxes": 2430,
+      "cropped_hard_negatives_added": {
+        "train": 300,
+        "val": 40,
+        "test": 30
+      }
+    },
+    "metrics": {
+      "split": "test",
+      "imgsz": 640,
+      "precision": 0.9759,
+      "recall": 0.9448,
+      "f1": 0.9601,
+      "map50": 0.9655,
+      "map50_95": 0.8858,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "Shorts",
+          "precision": 0.9759,
+          "recall": 0.9448,
+          "f1": 0.9601,
+          "ap50": 0.9655,
+          "ap50_95": 0.8858
+        }
+      ],
+      "baseline_v1_320": {
+        "precision": 0.9682,
+        "recall": 0.9379,
+        "f1": 0.9528,
+        "map50": 0.9627,
+        "map50_95": 0.8768
+      },
+      "confusion_matrix": "/plots/shorts_test_confusion_matrix.png?v=3",
+      "confusion_matrix_normalized": "/plots/shorts_test_confusion_matrix_normalized.png?v=3",
+      "pr_curve": "/plots/shorts_test_BoxPR_curve.png?v=3",
+      "f1_curve": "/plots/shorts_test_BoxF1_curve.png?v=3",
+      "training_curves": "/plots/shorts_train_results.png?v=3",
+      "baseline_v2_640": {
+        "precision": 0.9714,
+        "recall": 0.9363,
+        "f1": 0.9535,
+        "map50": 0.977,
+        "map50_95": 0.8828
+      },
+      "cross_garment_fp_at_50": "0/30"
+    },
+    "training": {
+      "epochs": 30,
+      "batch": 16,
+      "imgsz": 640,
+      "patience": 12,
+      "seed": 17,
+      "augmentation": {
+        "degrees": 10.0,
+        "flipud": 0.0,
+        "fliplr": 0.5,
+        "scale": 0.5,
+        "translate": 0.1,
+        "hsv_v": 0.45
+      },
+      "duration_seconds": 748.7,
+      "checkpoint": "shorts_best.pt",
+      "finetune_epochs": 18,
+      "finetune_lr0": 0.002,
+      "finetune_duration_seconds": 510.6
+    },
+    "cam_file": "/models/shorts_cam.onnx?v=3",
+    "cam_size": 416,
+    "cam_onnx_size_mb": 9.98
+  }
+]

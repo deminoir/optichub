@@ -1632,7 +1632,11 @@ const OpticApp = (() => {
               ? m.dataset.sources
                   .map(
                     (s) =>
-                      `<div style="margin-bottom:2px;"><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.name)}</a> <span class="muted">(${escapeHtml(s.license)})</span></div>`
+                      `<div style="margin-bottom:2px;">${
+                        s.url
+                          ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.name)}</a>`
+                          : `<span>${escapeHtml(s.name)}</span>`
+                      } <span class="muted">(${escapeHtml(s.license)})</span></div>`
                   )
                   .join("")
               : `<a href="${escapeHtml(m.dataset?.source || "#")}" target="_blank" rel="noopener">${escapeHtml(m.dataset?.project || "Roboflow")} v${escapeHtml(m.dataset?.version || "1")}</a> (${escapeHtml(m.dataset?.license || "CC BY 4.0")})`

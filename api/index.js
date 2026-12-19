@@ -240,6 +240,9 @@ app.get("/api/users", requireAuth, requireAdmin, async (req, res) => {
 app.patch("/api/users/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
     const targetId = req.params.id;
+    if (!isValidUuid(targetId)) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
     const { role, is_active, full_name } = req.body || {};
     const updates = {};
 
@@ -290,6 +293,9 @@ app.patch("/api/users/:id", requireAuth, requireAdmin, async (req, res) => {
 app.delete("/api/users/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
     const targetId = req.params.id;
+    if (!isValidUuid(targetId)) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
     if (targetId === req.user.id) {
       return res.status(400).json({ error: "You cannot delete your own active admin account." });
     }
@@ -681,7 +687,7 @@ app.post("/api/feedback", requireAuth, async (req, res) => {
     const { detection_id, issue_type, expected_label, notes } = req.body || {};
     const validTypes = ["incorrect_label", "false_positive", "missed_object", "inaccurate_box", "other"];
 
-    if (!detection_id) {
+    if (!isValidUuid(detection_id)) {
       return res.status(400).json({ error: "A valid detection_id is required." });
     }
     if (!validTypes.includes(issue_type)) {
@@ -770,6 +776,9 @@ app.get("/api/feedback", requireAuth, async (req, res) => {
 
 app.patch("/api/feedback/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
+    if (!isValidUuid(req.params.id)) {
+      return res.status(400).json({ error: "Invalid feedback ID." });
+    }
     const { status } = req.body || {};
     if (!["open", "reviewed", "resolved"].includes(status)) {
       return res.status(400).json({ error: "Status must be open, reviewed, or resolved." });

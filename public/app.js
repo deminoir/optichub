@@ -588,14 +588,16 @@ const OpticApp = (() => {
     $("btn-run-single").disabled = true;
     showAlert("studio-status", `Running ${meta.title}...`, "info");
 
+    const inputImg = state.single.img;
     try {
       const res = await OpticDetector.runModels(
-        state.single.img,
+        inputImg,
         models,
         state.confidence,
         (msg) => showAlert("studio-status", msg, "info"),
         { crossModelNms: models.length > 1, crossIouThreshold: 0.42 }
       );
+      if (state.single.img !== inputImg) return;
       showAlert("studio-status", "");
       state.single.rawCandidates = res.rawCandidates;
       state.single.lastResult = res;
@@ -700,7 +702,7 @@ const OpticApp = (() => {
         state.single.rawCandidates,
         state.confidence,
         0.45,
-        getSelectedModels().length > 1,
+        state.single.modelId === "all",
         0.42
       );
       renderSingleOutput(filtered, state.single.lastResult.inferenceTimeMs);
@@ -739,12 +741,17 @@ const OpticApp = (() => {
       return;
     }
     const sampleUrl = `/samples/${kind}_sample.jpg`;
+    $("btn-run-single").disabled = true;
+    showAlert("studio-status", `Loading ${kind} sample...`, "info");
     try {
       const img = await loadImageFromUrl(sampleUrl);
+      showAlert("studio-status", "");
       $("model-select").value = kind;
       updateActiveClassesBadge();
       setSingleInputImage(img, `${kind}_sample.jpg`, "sample");
     } catch (err) {
+      showAlert("studio-status", "");
+      if (state.single.img) $("btn-run-single").disabled = false;
       showAlert("studio-error", err.message, "error");
     }
   }
@@ -1632,7 +1639,7 @@ const OpticApp = (() => {
           }</td></tr>
           <tr><th>Usable Images</th><td>${m.dataset?.usable_images} (Train ${m.dataset?.train_images} / Val ${m.dataset?.val_images} / Test ${m.dataset?.test_images}${m.dataset?.negative_images != null ? ` · Negatives: ${m.dataset.negative_images}` : ""})</td></tr>
           <tr><th>Annotated Boxes</th><td>${m.dataset?.total_boxes} bounding boxes</td></tr>
-          <tr><th>Training</th><td>${m.training?.epochs} epochs · batch ${m.training?.batch} · seed ${m.training?.seed}</td></tr>
+          <tr><th>Training</th><td>${m.training?.epochs} epochs · batch ${m.training?.batch}${m.training?.finetune_epochs ? ` (+${m.training.finetune_epochs} fine-tune)` : ""} · seed ${m.training?.seed}</td></tr>
           <tr><th>Checkpoint</th><td><code>${escapeHtml(m.training?.checkpoint || "")}</code></td></tr>
         </table>
         <div class="alert alert-warning mt-auto" style="margin-bottom:0; font-size:0.81rem;">
@@ -1951,7 +1958,13 @@ const OpticApp = (() => {
     });
     $("btn-resave-single").addEventListener("click", async () => {
       if (!state.single.rawCandidates || !state.single.lastResult) return;
-      const filtered = OpticDetector.applyThresholdAndNms(state.single.rawCandidates, state.confidence);
+      const filtered = OpticDetector.applyThresholdAndNms(
+        state.single.rawCandidates,
+        state.confidence,
+        0.45,
+        state.single.modelId === "all",
+        0.42
+      );
       await saveSingleResultToDb(
         filtered,
         state.single.lastResult.inferenceTimeMs,
